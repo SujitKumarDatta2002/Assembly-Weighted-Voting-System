@@ -1,0 +1,897 @@
+
+
+.MODEL SMALL
+.STACK 100H
+.DATA  
+
+
+array1 DW 101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130  ; audience array (passwords: 101-130)
+array2 DW 201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220  ; contestants array (passwords: 201-220)
+array3 DW 301,302,303,304,305  ; judges array (passwords: 301-305)
+adminPassword DW 10            ; admin password is 10
+
+
+voteCount1 DB 0  
+voteCount2 DB 0    
+voteCount3 DB 0      
+totalVotes DB 0      
+
+
+
+
+
+spectatorWeight DB 1  ; Spectator vote weight: 1 point
+contestantWeight DB 2 ; Contestant vote weight: 2 points
+judgeWeight DB 3      ; Judge vote weight: 3 points
+
+
+welcomeMsg DB 'Electo Finale Round Voting$'
+menuMsg DB '1.Spectator 2.OtherContestant 3.Judges 4.Admin 5. Exit$'
+loginMsg DB 'Enter Your Login: $'
+invalidUserMsg DB 'Invalid user$'
+invalidOptionMsg DB 'Invalid option$'
+validAudienceMsg DB 'Valid user/Audience$'
+validContestantMsg DB 'Valid user/Contestant$'
+validJudgeMsg DB 'Valid user/Judge$'
+votePromptMsg DB 'Vote for the Contestant$'
+voteOptionsMsg DB '1. Con1  2. Con2  3. Con3$'
+passwordPrompt DB 'Enter Password: $'
+incorrectPasswordMsg DB 'Incorrect Admin Login Password.Try Again$'
+newLine DB 0DH, 0AH, '$'  
+
+
+
+winner1Msg DB 'Election Winner :: Contestant 1$'
+winner2Msg DB 'Election Winner :: Contestant 2$'
+winner3Msg DB 'Election Winner :: Contestant 3$'
+summaryMsg DB 'Summary$'
+adminMenuMsg DB '1. Summary 2. Check_Proceed 3.Back$'
+individualVotesMsg DB 'Individual votes$'
+contestant1Msg DB 'Con1$'
+contestant2Msg DB 'Con2$'
+contestant3Msg DB 'Con3$'
+votesMsg DB 'Votes: $'
+audienceMsg DB 'Audience$'
+contestantsMsg DB 'Other Contestants$'
+ 
+userCount1 DB 0  
+userCount2 DB 0       
+userCount3 DB 0      
+largestVote DB 0    
+judgesMsg DB 'Judges$'
+totalVotesMsg DB 'Total votes received: $'
+pressKeyMsg DB 10,13,'Press any key to return...$' 
+
+
+
+weightedVote1 DW 0 
+weightedVote2 DW 0
+weightedVote3 DW 0
+totalWeightedVotes DW 0
+
+
+
+
+weightedVotesTitle DB 'Weighted Votes$'
+weightedVotesMsg DB 'Weighted votes: $'
+weightInfoMsg DB 'Vote Weights: Spectator=1, Contestant=2, Judge=3$'
+totalWeightedVotesMsg DB 'Total weighted votes: $'
+
+.CODE
+MAIN PROC
+    
+    MOV AX, @DATA
+    MOV DS, AX
+
+    CALL ClearScreen
+    JMP MainMenu
+
+MainMenu:
+     
+    CALL ClearScreen
+    LEA DX, welcomeMsg
+    CALL DisplayMsg
+    
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    
+    LEA DX, menuMsg
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    
+    CALL GetInput
+    
+    
+    CMP AL, '1'
+    JE SpectatorSection
+    CMP AL, '2'
+    JE ContestantSection
+    CMP AL, '3'
+    JE JudgesSection
+    CMP AL, '4'
+    JE AdminSection 
+    CMP AL, '5'
+    JE ExitProgram
+    
+    
+    LEA DX, invalidOptionMsg
+    CALL DisplayMsg
+    JMP MainMenu    
+ExitProgram:
+    MOV AH, 4CH
+    INT 21H
+
+
+SpectatorSection:
+    CALL ClearScreen
+    LEA DX, loginMsg
+    CALL DisplayMsg
+    
+    CALL GetNumberInput
+    
+    MOV CX, 30   
+    LEA SI, array1
+    
+CheckSpectator:
+    MOV BX, [SI] 
+    CMP AX, BX    
+    JE ValidSpectator
+    ADD SI, 2    
+    LOOP CheckSpectator
+    
+    
+    LEA DX, invalidUserMsg
+    CALL DisplayMsg
+    JMP MainMenu
+    
+ValidSpectator:
+    INC userCount1 
+    LEA DX, validAudienceMsg
+    CALL DisplayMsg
+    CALL ClearScreen
+    JMP VoteSpectator
+
+
+ContestantSection:
+    CALL ClearScreen
+    LEA DX, loginMsg
+    CALL DisplayMsg
+    
+    CALL GetNumberInput
+    
+    MOV CX, 20     
+    LEA SI, array2
+    
+CheckContestant:
+    MOV BX, [SI]   
+    CMP AX, BX      
+    JE ValidContestant
+    ADD SI, 2       
+    LOOP CheckContestant
+    
+    
+    LEA DX, invalidUserMsg
+    CALL DisplayMsg
+    JMP MainMenu
+    
+ValidContestant:
+    INC userCount2  
+    LEA DX, validContestantMsg
+    CALL DisplayMsg
+    CALL ClearScreen
+    JMP VoteContestant
+
+
+JudgesSection:
+    CALL ClearScreen
+    LEA DX, loginMsg
+    CALL DisplayMsg
+    
+    CALL GetNumberInput  
+    
+    CMP AX, 0       
+    JE ExitJudge
+    
+    MOV CX, 5       
+    LEA SI, array3  
+    
+CheckJudge:
+    MOV BX, [SI]    
+    CMP AX, BX      
+    JE ValidJudge
+    ADD SI, 2       
+    LOOP CheckJudge
+    
+    
+    LEA DX, invalidUserMsg
+    CALL DisplayMsg
+    JMP JudgesSection
+    
+ExitJudge:
+    LEA DX, invalidUserMsg
+    CALL DisplayMsg
+    JMP JudgesSection
+    
+ValidJudge:
+    INC userCount3 
+    LEA DX, validJudgeMsg
+    CALL DisplayMsg
+    CALL ClearScreen
+    JMP VoteJudge
+
+
+VoteSpectator:
+    MOV BYTE PTR [SI], 0 
+    LEA DX, votePromptMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, voteOptionsMsg
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    CALL GetInput
+    
+    CMP AL, '1'
+    JE Vote1Spectator
+    CMP AL, '2'
+    JE Vote2Spectator
+    CMP AL, '3'
+    JE Vote3Spectator
+    
+    LEA DX, invalidOptionMsg
+    CALL DisplayMsg
+    JMP VoteSpectator
+
+
+VoteContestant:
+    MOV WORD PTR [SI], 0  
+    LEA DX, votePromptMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, voteOptionsMsg
+    CALL DisplayMsg
+    
+    CALL GetInput
+    
+    CMP AL, '1'
+    JE Vote1Contestant
+    CMP AL, '2'
+    JE Vote2Contestant
+    CMP AL, '3'
+    JE Vote3Contestant
+    
+    LEA DX, invalidOptionMsg
+    CALL DisplayMsg
+    JMP VoteContestant
+
+
+VoteJudge:
+    MOV BYTE PTR [SI], 0  
+    LEA DX, votePromptMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, voteOptionsMsg
+    CALL DisplayMsg
+    
+    CALL GetInput
+    
+    CMP AL, '1'
+    JE Vote1Judge
+    CMP AL, '2'
+    JE Vote2Judge
+    CMP AL, '3'
+    JE Vote3Judge
+    
+    LEA DX, invalidOptionMsg
+    CALL DisplayMsg
+    JMP VoteJudge
+
+
+Vote1Spectator:
+    INC voteCount1  
+    INC totalVotes  
+    
+    
+    MOV AL, spectatorWeight
+    MOV AH, 0               
+    ADD weightedVote1, AX   
+    ADD totalWeightedVotes, AX 
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    JMP MainMenu
+
+
+Vote2Spectator:
+    INC voteCount2          
+    INC totalVotes          
+    
+    
+    MOV AL, spectatorWeight
+    MOV AH, 0               
+    ADD weightedVote2, AX  
+    ADD totalWeightedVotes, AX 
+    LEA DX, newLine
+    CALL DisplayMsg
+    JMP MainMenu
+
+
+Vote3Spectator:
+    INC voteCount3         
+    INC totalVotes          
+    
+    
+    MOV AL, spectatorWeight
+    MOV AH, 0               
+    ADD weightedVote3, AX   
+    ADD totalWeightedVotes, AX 
+    LEA DX, newLine
+    CALL DisplayMsg
+    JMP MainMenu
+
+
+Vote1Contestant:
+    INC voteCount1          
+    INC totalVotes          
+    
+
+    MOV AL, contestantWeight
+    MOV AH, 0               
+    ADD weightedVote1, AX   
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+
+Vote2Contestant:
+    INC voteCount2          
+    INC totalVotes         
+    
+
+    MOV AL, contestantWeight
+    MOV AH, 0               
+    ADD weightedVote2, AX   
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+
+Vote3Contestant:
+    INC voteCount3          
+    INC totalVotes         
+    
+
+    MOV AL, contestantWeight
+    MOV AH, 0              
+    ADD weightedVote3, AX  
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+
+Vote1Judge:
+    INC voteCount1          
+    INC totalVotes          
+    
+
+    MOV AL, judgeWeight
+    MOV AH, 0               
+    ADD weightedVote1, AX  
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+
+Vote2Judge:
+    INC voteCount2         
+    INC totalVotes         
+    
+
+    MOV AL, judgeWeight
+    MOV AH, 0              
+    ADD weightedVote2, AX  
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+
+Vote3Judge:
+    INC voteCount3         
+    INC totalVotes         
+    
+    
+    MOV AL, judgeWeight
+    MOV AH, 0               
+    ADD weightedVote3, AX   
+    ADD totalWeightedVotes, AX 
+    
+    JMP MainMenu
+
+; Admin Section
+AdminSection:
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, passwordPrompt
+    CALL DisplayMsg
+                    
+                   
+    CALL GetNumberInput
+    
+    CMP AX, 10
+    JNE IncorrectPassword
+    
+    JMP AdminMenu
+
+IncorrectPassword:
+    LEA DX, incorrectPasswordMsg
+    CALL DisplayMsg
+    JMP MainMenu
+
+AdminMenu:
+    CALL ClearScreen
+    LEA DX, adminMenuMsg
+    CALL DisplayMsg
+    
+    CALL GetInput
+    
+    CMP AL, '1'
+    JE ShowSummary
+    CMP AL, '2'
+    JE FindWinner
+    CMP AL, '3'
+    JE MainMenu
+    
+    LEA DX, invalidOptionMsg
+    CALL DisplayMsg
+    JMP AdminMenu
+
+    
+
+ShowSummary:
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    
+    LEA DX, summaryMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, weightInfoMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    
+
+    LEA DX, individualVotesMsg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant1Msg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, voteCount1
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant2Msg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, voteCount2
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant3Msg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, voteCount3
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, audienceMsg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, userCount1
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestantsMsg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, userCount2
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, judgesMsg
+    CALL DisplayMsg
+    LEA DX, votesMsg
+    CALL DisplayMsg
+    
+    MOV DL, userCount3
+    ADD DL, 48 
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, totalVotesMsg
+    CALL DisplayMsg
+    
+    MOV DL, totalVotes
+    ADD DL, 48
+    MOV AH, 02H
+    INT 21H
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+
+    LEA DX, weightedVotesTitle
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant1Msg
+    CALL DisplayMsg
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote1
+    CALL DisplayNumber
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant2Msg
+    CALL DisplayMsg
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote2
+    CALL DisplayNumber
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, contestant3Msg
+    CALL DisplayMsg
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote3
+    CALL DisplayNumber
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+
+    LEA DX, totalWeightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, totalWeightedVotes
+    CALL DisplayNumber
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+ 
+    LEA DX, pressKeyMsg
+    CALL DisplayMsg
+    CALL GetInput
+    JMP AdminMenu
+
+
+FindWinner:
+
+    MOV AX, weightedVote1
+    MOV BX, weightedVote2
+    
+    CMP AX, BX
+    JGE CheckContestant3WithContestant1
+    
+
+    MOV AX, weightedVote2
+    JMP CheckContestant3WithCurrent
+    
+CheckContestant3WithContestant1:
+    
+    JMP CheckContestant3WithCurrent
+    
+CheckContestant3WithCurrent:
+
+    MOV BX, weightedVote3
+    CMP AX, BX
+    JGE DetermineWinner
+    
+
+    MOV AX, weightedVote3
+    
+DetermineWinner:
+
+    
+    CMP AX, weightedVote1
+    JE ShowWinner1
+    
+    CMP AX, weightedVote2
+    JE ShowWinner2
+    
+    CMP AX, weightedVote3
+    JE ShowWinner3
+
+    JMP AdminMenu
+
+
+ShowWinner1:
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, winner1Msg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote1
+    CALL DisplayNumber
+    
+    LEA DX, pressKeyMsg
+    CALL DisplayMsg
+    CALL GetInput
+    JMP AdminMenu
+
+
+ShowWinner2:
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, winner2Msg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote2
+    CALL DisplayNumber
+    
+    LEA DX, pressKeyMsg
+    CALL DisplayMsg
+    CALL GetInput
+    JMP AdminMenu
+
+
+ShowWinner3:
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, winner3Msg
+    CALL DisplayMsg
+    
+    LEA DX, newLine
+    CALL DisplayMsg
+    
+    LEA DX, weightedVotesMsg
+    CALL DisplayMsg
+    
+
+    MOV AX, weightedVote3
+    CALL DisplayNumber
+    
+    LEA DX, pressKeyMsg
+    CALL DisplayMsg
+    CALL GetInput
+    JMP AdminMenu
+
+
+DisplayNumber PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+    
+    MOV CX, 10
+    MOV BX, 0
+    
+
+    CMP AX, 0
+    JNE ConvertToDigits
+    
+    MOV DL, '0'
+    MOV AH, 02H
+    INT 21H
+    JMP EndDisplayNumber
+    
+ConvertToDigits:
+    MOV DX, 0
+    DIV CX          
+    
+    PUSH DX
+    INC BX
+    
+    CMP AX, 0
+    JNE ConvertToDigits
+    
+PrintDigits:
+    POP DX
+    ADD DL, '0'
+    MOV AH, 02H
+    INT 21H
+    
+    DEC BX 
+    JNZ PrintDigits
+
+EndDisplayNumber:
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+DisplayNumber ENDP
+
+
+DisplayMsg PROC
+    MOV AH, 09H
+    INT 21H
+    RET
+DisplayMsg ENDP
+
+
+ClearScreen PROC
+    MOV AX, 0600H   
+    MOV BH, 07H     
+    MOV CX, 0000H   
+    MOV DX, 184FH   
+    INT 10H
+    
+
+    MOV AH, 02H     
+    MOV BH, 00H     
+    MOV DX, 0000H   
+    INT 10H
+    
+    RET
+ClearScreen ENDP
+
+
+GetInput PROC 
+    LEA DX, newLine
+    CALL DisplayMsg
+    MOV AH, 01H     
+    INT 21H
+    RET
+GetInput ENDP
+
+
+GetNumberInput PROC
+    PUSH BX
+    PUSH CX
+    
+    MOV BX, 0
+    MOV CX, 0
+    
+ReadNextDigit:
+    MOV AH, 01H
+    INT 21H
+    
+    CMP AL, 0DH
+    JE FinishInput
+    
+    CMP AL, '0'
+    JL InvalidDigit
+    CMP AL, '9'
+    JG InvalidDigit
+    
+    SUB AL, '0'
+    MOV CL, AL
+    
+    MOV AX, 10
+    MUL BX
+    MOV BX, AX
+    
+    ADD BX, CX
+    
+    JMP ReadNextDigit
+    
+InvalidDigit:
+    JMP ReadNextDigit
+    
+FinishInput:
+    MOV AX, BX      
+    
+    POP CX
+    POP BX
+    RET
+GetNumberInput ENDP
+
+
+Delay PROC
+    MOV CX, 0FFFFH
+DelayLoop:
+    DEC CX
+    JNZ DelayLoop
+    RET
+Delay ENDP
+
+END MAIN
